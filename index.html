@@ -1,0 +1,457 @@
+<!doctype html><html lang="fr"><head><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1f497d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aéraulique">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Outil aéraulique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout : fond blanc, bandeaux de section pleins aux couleurs du classeur Excel, cartes avec cellules libellé + saisie, résultats en gris. */
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --fg: #1b2733;
+    --muted: #66727f;
+    --line: #e2e7ed;
+    --navy: #1f497d;
+    --grey: #e6e6e6;
+    --font: "Jost", "Century Gothic", CenturyGothic, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    /* teintes par défaut = bleu */
+    --c: #1f497d; --c2: #4f81bd; --soft: #dce6f1; --ink: #1f497d; --on: #ffffff; --on2: #ffffff;
+  }
+  [data-tone="blue"]  { --c: #1f497d; --c2: #4f81bd; --soft: #dce6f1; --ink: #1f497d; --on: #ffffff; --on2: #ffffff; }
+  [data-tone="amber"] { --c: #eaa700; --c2: #ffc000; --soft: #fef4c7; --ink: #8a6100; --on: #2b1f00; --on2: #2b1f00; }
+  [data-tone="green"] { --c: #77933c; --c2: #9bbb59; --soft: #ebf1dd; --ink: #52701b; --on: #ffffff; --on2: #1e2e08; }
+  [data-tone="red"]   { --c: #c0504d; --c2: #d99694; --soft: #f5e1e0; --ink: #a33c39; --on: #ffffff; --on2: #3a0f0e; }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font); font-size: 16px; line-height: 1.45; font-variant-numeric: tabular-nums;
+    padding-block: 0 56px;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg);
+  }
+  .wrap {
+    width: 100%; max-width: 1100px; margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  /* En-tête */
+  header.top { padding-block: 30px 20px; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .logo { flex: 0 0 auto; width: 84px; height: auto; display: block; }
+  h1 { margin: 0; font-size: 2.2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--navy); line-height: 1.05; text-wrap: balance; }
+  .sub { margin: 6px 0 0; color: var(--muted); }
+
+  /* Navigation */
+  nav.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tabs-in { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-block: 10px; }
+  .tabs-in::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; appearance: none; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+    background: #fff; color: var(--navy); border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 18px;
+  }
+  .tab:hover { border-color: var(--navy); }
+  .tab[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .tab:focus-visible, .seg button:focus-visible, .link:focus-visible { outline: 3px solid #4f81bd; outline-offset: 2px; }
+
+  main { padding-block: 28px 0; }
+  .panel[hidden] { display: none !important; }
+
+  /* Bandeau de section, comme les titres colorés du classeur */
+  .group { margin-bottom: 36px; }
+  .band {
+    background: var(--c); color: var(--on); border-radius: 12px; padding: 13px 20px; margin-bottom: 16px;
+    font-size: 1.2rem; font-weight: 700; letter-spacing: 0.01em; display: flex; align-items: center; gap: 12px;
+  }
+  .band small { font-size: 0.85rem; font-weight: 500; opacity: 0.85; }
+  .grid { display: grid; gap: 16px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+
+  .card {
+    background: #fff; border: 1.5px solid var(--c2); border-radius: 14px; padding: 18px;
+    display: flex; flex-direction: column; gap: 16px; min-width: 0;
+  }
+  .chead { display: flex; align-items: center; gap: 12px; }
+  .ico { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; background: var(--soft); display: grid; place-items: center; }
+  .ico svg { width: 26px; height: 26px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  .card h3 { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--navy); line-height: 1.15; }
+  .card .hint { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); line-height: 1.25; }
+
+  /* Cellule libellé + saisie */
+  .fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+  .field { display: flex; flex-direction: column; min-width: 0; }
+  .lab {
+    background: var(--c2); color: var(--on2); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.02em;
+    padding: 6px 10px; border-radius: 8px 8px 0 0; line-height: 1.2;
+  }
+  .inp {
+    display: flex; align-items: center; background: #fff; border: 1.5px solid var(--c2); border-top: 0;
+    border-radius: 0 0 8px 8px; padding-right: 10px; min-width: 0;
+  }
+  .inp:focus-within { border-color: var(--c); box-shadow: 0 0 0 3px var(--soft); }
+  .inp input {
+    flex: 1 1 auto; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--fg);
+    font: inherit; font-weight: 600; font-size: 1.2rem; padding: 8px 10px; outline: none; font-variant-numeric: tabular-nums;
+  }
+  .inp i { font-style: normal; font-size: 0.82rem; color: var(--muted); white-space: nowrap; font-weight: 500; }
+
+  /* Résultats en gris */
+  .res { background: var(--grey); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .res .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .res .rl { font-size: 0.88rem; color: #3b4854; font-weight: 500; }
+  .res .rv { font-weight: 700; color: var(--navy); text-align: right; font-variant-numeric: tabular-nums; }
+  .res .rv small { font-weight: 500; font-size: 0.82rem; margin-left: 5px; color: #3b4854; }
+  .res .row.main .rl { font-weight: 700; color: var(--navy); }
+  .res .row.main .rv { font-size: 2rem; line-height: 1.1; }
+  .res .row.sub .rv { font-size: 1.1rem; }
+
+  .link {
+    align-self: flex-start; appearance: none; background: none; border: 0; padding: 0; font: inherit; font-size: 0.88rem;
+    font-weight: 600; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  }
+
+  /* Tableaux de gaines */
+  .toolbar { display: flex; flex-direction: column; gap: 16px; margin-bottom: 18px; }
+  .fields.g3 { grid-template-columns: 1fr 1fr 2fr; }
+  .inp select option { background-color: #ffffff; color: #1b2733; }
+  .inp select {
+    flex: 1 1 auto; min-width: 0; width: 100%; border: 0; color: var(--fg); font: inherit; font-weight: 600; font-size: 1.05rem;
+    padding: 9px 34px 9px 10px; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; border-radius: 0 0 8px 8px;
+    background-color: #ffffff; color-scheme: light; background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f497d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  @media (max-width: 640px) {
+    .fields.g3 { grid-template-columns: 1fr 1fr; }
+    .fields.g3 .sel { grid-column: 1 / -1; }
+  }
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg button {
+    flex: 1 1 auto; appearance: none; font: inherit; font-weight: 700; cursor: pointer; text-align: center; line-height: 1.15;
+    background: #fff; color: var(--ink); border: 2px solid var(--c2); border-radius: 10px; padding: 9px 14px;
+  }
+  .seg button small { display: block; font-weight: 500; font-size: 0.74rem; opacity: 0.85; }
+  .seg button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: var(--on); }
+  .reco { background: var(--soft); color: var(--fg); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+  .reco b { font-weight: 700; color: var(--ink); font-size: 1.15rem; }
+  .reco.none { background: var(--grey); }
+  .tablebox { border: 1.5px solid var(--c2); border-radius: 14px; overflow: auto; max-height: 62vh; background: #fff; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  th, td { padding: 10px 16px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--c); color: var(--on); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.03em; }
+  thead th span { display: block; font-weight: 500; opacity: 0.9; }
+  td { font-weight: 600; font-size: 1.05rem; }
+  tbody tr:nth-child(even) td { background: var(--soft); }
+  tbody tr.pick td { background: var(--c2); color: var(--on2); font-weight: 700; }
+  .tag { font-size: 0.7rem; font-weight: 700; background: var(--navy); color: #fff; border-radius: 6px; padding: 2px 8px; margin-left: 10px; vertical-align: 2px; letter-spacing: 0.03em; }
+
+  /* Références */
+  .ranges { display: flex; flex-direction: column; gap: 14px; }
+  .range { display: grid; gap: 6px 16px; grid-template-columns: minmax(0, 12rem) 1fr; align-items: center; }
+  .range .name { font-weight: 600; color: var(--navy); }
+  .range .track { position: relative; height: 30px; background: #f1f5fa; border-radius: 8px; }
+  .range .fill {
+    position: absolute; top: 0; bottom: 0; background: var(--c2); color: var(--on2); border-radius: 8px;
+    font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  }
+  .axis { display: grid; grid-template-columns: minmax(0, 12rem) 1fr; gap: 16px; }
+  .axis div:last-child { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+  .refcard { max-width: 780px; }
+  .note { margin-top: 28px; font-size: 0.85rem; color: var(--muted); max-width: 70ch; }
+
+  @media (max-width: 520px) {
+    h1 { font-size: 1.7rem; }
+    .logo { width: 64px; }
+    .range, .axis { grid-template-columns: 1fr; }
+    .axis > div:first-child { display: none; }
+    th, td { padding: 10px 12px; }
+    .band { font-size: 1.05rem; padding: 12px 16px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .inp, .tab, .seg button { transition: border-color .15s, box-shadow .15s, background-color .15s; }
+  }
+
+  /* Conduit animé : les particules défilent de gauche à droite en boucle continue (aspiration) */
+  .flow { flex: 0 1 556px; width: 556px; max-width: 52%; height: auto; margin-left: auto; margin-right: 48px; display: block; }
+  .flow .f { animation: flowRight linear infinite; }
+  .flow .fd { animation-duration: 2.8s; }
+  .flow .fm { animation-duration: 2.03s; }
+  .flow .fl { animation-duration: 1.4s; }
+  @keyframes flowRight { from { transform: translateX(0); } to { transform: translateX(4680px); } }
+  @media (prefers-reduced-motion: reduce) { .flow .f { animation: none; } }
+  @media (max-width: 860px) { .flow { display: none; } }
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="brand">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="logo" width="84" height="84" role="img" aria-label="Logo Outil aéraulique, ventilateur"><circle cx="60" cy="60" r="58" fill="#1f497d"/><circle cx="60" cy="60" r="50" fill="none" stroke="#4f81bd" stroke-width="3"/><g fill="#ffffff"><path id="fanBlade" d="M60 60C58 42 66 26 88 24C92 44 80 58 60 60Z"/><use href="#fanBlade" transform="rotate(120 60 60)" fill="#dce6f1"/><use href="#fanBlade" transform="rotate(240 60 60)" fill="#4f81bd"/></g><circle cx="60" cy="60" r="7" fill="#1f497d" stroke="#ffffff" stroke-width="3"/></svg>
+    <div>
+      <h1>Outil aéraulique</h1>
+      <p class="sub">Débits, vitesses et sections de gaines</p>
+    </div>
+    <svg class="flow" viewBox="96 72 4712 1144" role="img" aria-label="Particules aspirées en continu dans un conduit" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="flowClip"><rect x="112" y="184" width="4680" height="928"/></clipPath></defs><rect x="112" y="184" width="4680" height="928" fill="#e3eef5"/><g clip-path="url(#flowClip)"><g fill="#5a3a26"><g class="f fd"><g><circle cx="2936" cy="320" r="36"/><circle cx="472" cy="328" r="36"/><circle cx="2216" cy="816" r="44"/><circle cx="576" cy="944" r="44"/><circle cx="1584" cy="960" r="36"/><circle cx="2768" cy="1024" r="39"/><circle cx="3592" cy="968" r="36"/><circle cx="3696" cy="352" r="44"/><circle cx="4704" cy="336" r="36"/></g><g transform="translate(-4680 0)"><circle cx="2936" cy="320" r="36"/><circle cx="472" cy="328" r="36"/><circle cx="2216" cy="816" r="44"/><circle cx="576" cy="944" r="44"/><circle cx="1584" cy="960" r="36"/><circle cx="2768" cy="1024" r="39"/><circle cx="3592" cy="968" r="36"/><circle cx="3696" cy="352" r="44"/><circle cx="4704" cy="336" r="36"/></g></g></g><g fill="#8a5a3c"><g class="f fm"><g><circle cx="1208" cy="256" r="20"/><circle cx="1856" cy="288" r="28"/><circle cx="1032" cy="312" r="16"/><circle cx="2312" cy="336" r="28"/><circle cx="1384" cy="352" r="28"/><circle cx="832" cy="384" r="20"/><circle cx="2584" cy="416" r="20"/><circle cx="3152" cy="416" r="16"/><circle cx="264" cy="456" r="28"/><circle cx="2112" cy="520" r="16"/><circle cx="1208" cy="552" r="36"/><circle cx="3016" cy="552" r="24"/><circle cx="672" cy="584" r="16"/><circle cx="2352" cy="648" r="20"/><circle cx="1488" cy="648" r="16"/><circle cx="384" cy="776" r="20"/><circle cx="1312" cy="808" r="20"/><circle cx="2672" cy="856" r="28"/><circle cx="1768" cy="872" r="20"/><circle cx="3088" cy="904" r="28"/><circle cx="1120" cy="976" r="28"/><circle cx="2032" cy="1024" r="24"/><circle cx="1464" cy="1048" r="28"/><circle cx="2688" cy="1048" r="20"/><circle cx="864" cy="1048" r="16"/><circle cx="4328" cy="1040" r="20"/><circle cx="4152" cy="984" r="16"/><circle cx="4504" cy="944" r="28"/><circle cx="3952" cy="912" r="20"/><circle cx="3384" cy="840" r="28"/><circle cx="4328" cy="744" r="36"/><circle cx="3792" cy="712" r="16"/><circle cx="4608" cy="648" r="16"/><circle cx="3504" cy="520" r="20"/><circle cx="4432" cy="488" r="20"/><circle cx="4240" cy="320" r="28"/><circle cx="4584" cy="248" r="28"/><circle cx="3984" cy="248" r="16"/></g><g transform="translate(-4680 0)"><circle cx="1208" cy="256" r="20"/><circle cx="1856" cy="288" r="28"/><circle cx="1032" cy="312" r="16"/><circle cx="2312" cy="336" r="28"/><circle cx="1384" cy="352" r="28"/><circle cx="832" cy="384" r="20"/><circle cx="2584" cy="416" r="20"/><circle cx="3152" cy="416" r="16"/><circle cx="264" cy="456" r="28"/><circle cx="2112" cy="520" r="16"/><circle cx="1208" cy="552" r="36"/><circle cx="3016" cy="552" r="24"/><circle cx="672" cy="584" r="16"/><circle cx="2352" cy="648" r="20"/><circle cx="1488" cy="648" r="16"/><circle cx="384" cy="776" r="20"/><circle cx="1312" cy="808" r="20"/><circle cx="2672" cy="856" r="28"/><circle cx="1768" cy="872" r="20"/><circle cx="3088" cy="904" r="28"/><circle cx="1120" cy="976" r="28"/><circle cx="2032" cy="1024" r="24"/><circle cx="1464" cy="1048" r="28"/><circle cx="2688" cy="1048" r="20"/><circle cx="864" cy="1048" r="16"/><circle cx="4328" cy="1040" r="20"/><circle cx="4152" cy="984" r="16"/><circle cx="4504" cy="944" r="28"/><circle cx="3952" cy="912" r="20"/><circle cx="3384" cy="840" r="28"/><circle cx="4328" cy="744" r="36"/><circle cx="3792" cy="712" r="16"/><circle cx="4608" cy="648" r="16"/><circle cx="3504" cy="520" r="20"/><circle cx="4432" cy="488" r="20"/><circle cx="4240" cy="320" r="28"/><circle cx="4584" cy="248" r="28"/><circle cx="3984" cy="248" r="16"/></g></g></g><g fill="#b08a62"><g class="f fl"><g><circle cx="1672" cy="456" r="44"/><circle cx="2496" cy="616" r="36"/><circle cx="944" cy="688" r="40"/><circle cx="1944" cy="688" r="40"/><circle cx="2840" cy="680" r="16"/><circle cx="760" cy="856" r="28"/><circle cx="192" cy="944" r="20"/><circle cx="2400" cy="944" r="20"/><circle cx="4064" cy="608" r="40"/><circle cx="3880" cy="440" r="28"/><circle cx="3312" cy="352" r="20"/></g><g transform="translate(-4680 0)"><circle cx="1672" cy="456" r="44"/><circle cx="2496" cy="616" r="36"/><circle cx="944" cy="688" r="40"/><circle cx="1944" cy="688" r="40"/><circle cx="2840" cy="680" r="16"/><circle cx="760" cy="856" r="28"/><circle cx="192" cy="944" r="20"/><circle cx="2400" cy="944" r="20"/><circle cx="4064" cy="608" r="40"/><circle cx="3880" cy="440" r="28"/><circle cx="3312" cy="352" r="20"/></g></g></g></g><g fill="#5b7185"><rect x="96" y="152" width="4712" height="32"/><rect x="96" y="72" width="32" height="112"/><rect x="4776" y="72" width="32" height="112"/><rect x="96" y="1112" width="4712" height="32"/><rect x="96" y="1112" width="32" height="104"/><rect x="4776" y="1112" width="32" height="104"/></g></svg>
+  </div>
+</div></header>
+
+<nav class="tabs" aria-label="Sections"><div class="wrap tabs-in" role="tablist" id="tabs"></div></nav>
+
+<main class="wrap" id="main"></main>
+
+<script>
+(function () {
+  var PI = Math.PI;
+
+  var cache = {};
+  function fmt(x, d) {
+    if (typeof x !== 'number' || !isFinite(x)) return '—';
+    if (d === undefined) {
+      var a = Math.abs(x);
+      d = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 1 ? 2 : 3;
+    }
+    if (!cache[d]) cache[d] = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d });
+    return cache[d].format(x);
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  var ICO = {
+    circle: '<circle cx="16" cy="16" r="11"/><path d="M16 5v22M5 16h22" stroke-dasharray="2 3" opacity=".55"/>',
+    half: '<path d="M5 22a11 11 0 0 1 22 0z"/>',
+    rect: '<rect x="4" y="8" width="24" height="16" rx="1.5"/>',
+    square: '<rect x="6" y="6" width="20" height="20" rx="1.5"/>',
+    cube: '<path d="M16 4l11 6v12l-11 6-11-6V10z"/><path d="M5 10l11 6 11-6M16 16v12"/>',
+    cyl: '<ellipse cx="16" cy="8" rx="9" ry="3.5"/><path d="M7 8v16c0 2 4 3.5 9 3.5s9-1.5 9-3.5V8"/>'
+  };
+
+  function F(k, l, u, v) { return { k: k, l: l, u: u, v: v }; }
+  var TABS = [
+    { id: 'conduits', label: 'Conduits', groups: [
+      { title: 'Section circulaire', tone: 'blue', cards: [
+        { id: 'c-diam', ico: 'circle', title: 'Diamètre', hint: 'Débit et vitesse connus',
+          inp: [F('q', 'Débit', 'm³/h', 250), F('v', 'Vitesse', 'm/s', 10)],
+          out: [{ l: 'Diamètre', u: 'mm', main: 1, d: 1, f: function (o) { return Math.sqrt(o.q / (o.v * 3600) * 4 / PI) * 1000; } }] },
+        { id: 'c-debit', ico: 'circle', title: 'Débit', hint: 'Diamètre et vitesse connus',
+          inp: [F('d', 'Diamètre', 'mm', 200), F('v', 'Vitesse', 'm/s', 18)],
+          out: [{ l: 'Débit', u: 'm³/h', main: 1, d: 0, f: function (o) { return Math.pow(o.d / 1000, 2) * PI / 4 * o.v * 3600; } }] },
+        { id: 'c-vit', ico: 'circle', title: 'Vitesse', hint: 'Débit et diamètre connus',
+          inp: [F('q', 'Débit', 'm³/h', 800), F('d', 'Diamètre', 'mm', 250)],
+          out: [{ l: 'Vitesse', u: 'm/s', main: 1, d: 2, f: function (o) { return (o.q / 3600) / (PI * Math.pow(o.d / 2000, 2)); } }] },
+        { id: 'c-demi', ico: 'half', title: 'Demi-cercle', hint: 'Vitesse dans une demi-section',
+          inp: [F('q', 'Débit', 'm³/h', 2000), F('d', 'Diamètre', 'mm', 500)],
+          out: [{ l: 'Vitesse', u: 'm/s', main: 1, d: 2, f: function (o) { return (o.q / 3600) / (0.5 * PI * Math.pow(o.d / 2000, 2)); } }] }
+      ] },
+      { title: 'Section carrée', tone: 'amber', cards: [
+        { id: 'r-dim', ico: 'square', title: 'Dimensionner', hint: 'Section selon débit et vitesse',
+          inp: [F('q', 'Débit', 'm³/h', 800), F('v', 'Vitesse', 'm/s', 2.5), F('h', 'Hauteur fixée', 'mm', 300)],
+          out: [{ l: 'Section', u: 'm²', main: 1, d: 4, f: function (o) { return o.q / (o.v * 3600); } },
+                { l: 'Côté si carré', u: 'mm', sub: 1, d: 1, f: function (o) { return Math.sqrt(o.q / (o.v * 3600)) * 1000; } },
+                { l: 'Largeur pour cette hauteur', u: 'mm', sub: 1, d: 1, f: function (o) { return 1000 * (o.q / (o.v * 3600)) / (o.h / 1000); } }] },
+        { id: 'r-sect', ico: 'rect', title: 'Section d’un rectangle', hint: 'Largeur et longueur connues',
+          inp: [F('w', 'Largeur', 'mm', 700), F('l', 'Longueur', 'mm', 1000)],
+          out: [{ l: 'Section', u: 'm²', main: 1, d: 4, f: function (o) { return (o.w / 1000) * (o.l / 1000); } },
+                { l: 'Ø équivalent', u: 'mm', sub: 1, d: 1, f: function (o) { return 2 * Math.sqrt((o.w / 1000) * (o.l / 1000) / PI) * 1000; } }] },
+        { id: 'r-debit', ico: 'rect', title: 'Débit', hint: 'Section et vitesse connues',
+          inp: [F('s', 'Section', 'm²', 0.7), F('v', 'Vitesse', 'm/s', 0.5)],
+          link: { k: 's', from: 'r-sect', label: 'Reprendre la section du rectangle' },
+          out: [{ l: 'Débit', u: 'm³/h', main: 1, d: 0, f: function (o) { return o.s * o.v * 3600; } }] },
+        { id: 'r-vit', ico: 'rect', title: 'Vitesse', hint: 'Section et débit connus',
+          inp: [F('s', 'Section', 'm²', 0.7), F('q', 'Débit', 'm³/h', 800)],
+          link: { k: 's', from: 'r-sect', label: 'Reprendre la section du rectangle' },
+          out: [{ l: 'Vitesse', u: 'm/s', main: 1, d: 3, f: function (o) { return o.q / (o.s * 3600); } }] }
+      ] }
+    ] },
+    { id: 'renouvellement', label: 'Renouvellement d’air', groups: [
+      { title: 'Renouvellement d’air', tone: 'green', cards: [
+        { id: 'n-cube', ico: 'cube', title: 'Cube', hint: 'Local parallélépipédique',
+          inp: [F('w', 'Largeur', 'm', 3), F('h', 'Hauteur', 'm', 2.5), F('l', 'Longueur', 'm', 4.8), F('t', 'Renouvelé toutes les', 'min', 5)],
+          out: [{ l: 'Débit', u: 'm³/h', main: 1, d: 0, f: function (o) { return 60 / o.t * o.w * o.h * o.l; } },
+                { l: 'Volume', u: 'm³', sub: 1, d: 2, f: function (o) { return o.w * o.h * o.l; } },
+                { l: 'Volumes par heure', u: '/h', sub: 1, d: 2, f: function (o) { return 60 / o.t; } }] },
+        { id: 'n-cyl', ico: 'cyl', title: 'Cylindre', hint: 'Cuve, silo, local circulaire',
+          inp: [F('d', 'Diamètre', 'm', 5), F('h', 'Hauteur', 'm', 6), F('t', 'Renouvelé toutes les', 'min', 5)],
+          out: [{ l: 'Débit', u: 'm³/h', main: 1, d: 0, f: function (o) { return 60 / o.t * PI * Math.pow(o.d / 2, 2) * o.h; } },
+                { l: 'Volume', u: 'm³', sub: 1, d: 2, f: function (o) { return PI * Math.pow(o.d / 2, 2) * o.h; } },
+                { l: 'Volumes par heure', u: '/h', sub: 1, d: 2, f: function (o) { return 60 / o.t; } }] }
+      ] }
+    ] }
+  ];
+
+  var CARDS = {}, LAST = {};
+  function cardHTML(c) {
+    CARDS[c.id] = c;
+    var h = '<article class="card" data-card="' + c.id + '"><div class="chead"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true">' + ICO[c.ico] + '</svg></span><div><h3>' + esc(c.title) + '</h3><p class="hint">' + esc(c.hint) + '</p></div></div><div class="fields">';
+    c.inp.forEach(function (f) {
+      var id = c.id + '-' + f.k;
+      h += '<label class="field" for="' + id + '"><span class="lab">' + esc(f.l) + '</span><span class="inp"><input id="' + id + '" data-k="' + f.k + '" type="number" inputmode="decimal" step="any" value="' + f.v + '"><i>' + esc(f.u) + '</i></span></label>';
+    });
+    h += '</div>';
+    if (c.link) h += '<button type="button" class="link" data-link="' + c.id + '">' + esc(c.link.label) + '</button>';
+    h += '<div class="res">';
+    c.out.forEach(function (o, i) {
+      h += '<div class="row ' + (o.main ? 'main' : 'sub') + '"><span class="rl">' + esc(o.l) + '</span><span class="rv"><span data-out="' + i + '">—</span><small>' + esc(o.u) + '</small></span></div>';
+    });
+    return h + '</div></article>';
+  }
+  function readVals(el, c) {
+    var o = {};
+    c.inp.forEach(function (f) {
+      var v = el.querySelector('[data-k="' + f.k + '"]').value;
+      o[f.k] = v === '' ? NaN : parseFloat(v);
+    });
+    return o;
+  }
+  function recalc(el) {
+    var c = CARDS[el.getAttribute('data-card')];
+    var o = readVals(el, c), ok = c.inp.every(function (f) { return isFinite(o[f.k]) && o[f.k] > 0; });
+    LAST[c.id] = [];
+    c.out.forEach(function (out, i) {
+      var v = ok ? out.f(o) : NaN;
+      LAST[c.id][i] = v;
+      el.querySelector('[data-out="' + i + '"]').textContent = fmt(v, out.d);
+    });
+  }
+
+  /* ---------- Gaines ---------- */
+  var DUCTS = {
+    gindro: { name: 'Gindro', type: 'Lisse', tone: 'amber', d: [60, 80, 100, 120, 140, 150, 160, 180, 200, 220, 240, 250, 260, 280, 300, 325, 350, 375, 400, 425, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000] },
+    acsas: { name: 'Acsas', type: 'Spiralé', tone: 'blue', d: [80, 100, 125, 160, 200, 250, 315, 355, 400, 450, 500, 560, 630, 710, 800, 900, 1000, 1120, 1250] },
+    formula: { name: 'Formula Air', type: 'Lisse', tone: 'green', d: [80, 100, 120, 125, 140, 150, 160, 180, 200, 225, 250, 275, 280, 300, 315, 350, 400, 450, 500, 550, 600, 630, 650, 700, 750, 800, 850, 900, 950, 1000] }
+  };
+  var duct = { make: 'gindro', q: 3000, v: 16, pol: '' };
+  function polHTML() {
+    var o = '<option value="">Selon la vitesse cible</option>';
+    VIT.forEach(function (r, i) {
+      o += '<option value="' + i + '"' + (String(i) === String(duct.pol) ? ' selected' : '') + '>' + esc(r[0]) + '</option>';
+    });
+    return '<label class="field sel" for="g-pol"><span class="lab">Polluant / type d’air</span><span class="inp"><select id="g-pol">' + o + '</select></span></label>';
+  }
+  function gainesHTML() {
+    var h = '<div class="toolbar"><div class="fields g3" data-tone="blue">' +
+      '<label class="field" for="g-q"><span class="lab">Débit</span><span class="inp"><input id="g-q" type="number" inputmode="decimal" step="any" value="' + duct.q + '"><i>m³/h</i></span></label>' +
+      '<label class="field" for="g-v"><span class="lab">Vitesse cible</span><span class="inp"><input id="g-v" type="number" inputmode="decimal" step="any" value="' + duct.v + '"><i>m/s</i></span></label>' + polHTML() + '</div>' +
+      '<div class="seg" role="group" aria-label="Fabricant">';
+    Object.keys(DUCTS).forEach(function (k) {
+      h += '<button type="button" data-make="' + k + '" data-tone="' + DUCTS[k].tone + '" aria-pressed="' + (k === duct.make) + '">' + DUCTS[k].name + '<small>' + DUCTS[k].type + '</small></button>';
+    });
+    return h + '</div></div><div id="g-wrap" data-tone="' + DUCTS[duct.make].tone + '"><div id="g-reco"></div><div class="tablebox"><table><thead><tr><th>Ø <span>mm</span></th><th>Vitesse <span>m/s</span></th><th>Débit max <span>m³/h</span></th></tr></thead><tbody id="g-body"></tbody></table></div></div><p class="note">Vitesse : celle de l’air dans ce diamètre au débit saisi. Débit max : ce que ce diamètre laisse passer à la vitesse cible. Quand un polluant est choisi, CONSEILLÉ marque les diamètres dont la vitesse est dans sa plage conseillée.</p>';
+  }
+  function gainesRender() {
+    var q = duct.q, v = duct.v, ok = q > 0 && v > 0, list = DUCTS[duct.make].d, pick = -1, rows = '';
+    var pol = duct.pol !== '' ? VIT[+duct.pol] : null;
+    document.getElementById('g-wrap').setAttribute('data-tone', DUCTS[duct.make].tone);
+    var vit = list.map(function (d) { return (q / 3600) / (PI * Math.pow(d / 2000, 2)); });
+    var hit = list.map(function () { return false; });
+    if (pol) { if (q > 0) list.forEach(function (d, i) { hit[i] = vit[i] >= pol[1] && vit[i] <= pol[2]; }); }
+    else if (ok) for (var i = 0; i < list.length; i++) if (vit[i] <= v) { pick = i; break; }
+    list.forEach(function (d, i) {
+      var deb = Math.pow(d / 1000, 2) * PI / 4 * v * 3600;
+      var on = i === pick || hit[i];
+      rows += '<tr' + (on ? ' class="pick"' : '') + '><td>' + d + (on ? '<span class="tag">CONSEILLÉ</span>' : '') + '</td><td>' + (q > 0 ? fmt(vit[i]) : '—') + '</td><td>' + (ok ? fmt(deb, 0) : '—') + '</td></tr>';
+    });
+    document.getElementById('g-body').innerHTML = rows;
+    var r = document.getElementById('g-reco');
+    if (pol) {
+      var ds = list.filter(function (d, i) { return hit[i]; }), head = '<b>' + esc(pol[0]) + '</b> : ' + pol[1] + '–' + pol[2] + ' m/s conseillés. ';
+      if (!(q > 0)) { r.className = 'reco none'; r.innerHTML = 'Saisissez un débit.'; }
+      else if (!ds.length) { r.className = 'reco none'; r.innerHTML = head + 'Aucun diamètre de cette gamme n’a une vitesse dans cette plage à ' + fmt(q, 0) + ' m³/h.'; }
+      else { r.className = 'reco'; r.innerHTML = head + 'Diamètres conseillés à ' + fmt(q, 0) + ' m³/h : <b>Ø ' + ds.join(', ') + ' mm</b>.'; }
+    }
+    else if (!ok) { r.className = 'reco none'; r.innerHTML = 'Saisissez un débit et une vitesse cible.'; }
+    else if (pick < 0) { r.className = 'reco none'; r.innerHTML = 'Aucun diamètre de cette gamme ne tient ' + fmt(v) + ' m/s à ' + fmt(q, 0) + ' m³/h.'; }
+    else { r.className = 'reco'; r.innerHTML = 'Plus petit diamètre sous ' + fmt(v) + ' m/s : <b>Ø ' + list[pick] + ' mm</b>, soit ' + fmt(vit[pick]) + ' m/s à ' + fmt(q, 0) + ' m³/h.'; }
+  }
+
+  /* ---------- Références ---------- */
+  var VIT = [['Soufflage air propre', 6, 8], ['Extraction vapeurs', 6, 8], ['Rejet air propre', 8, 10], ['Fumées de soudage', 10, 12], ['Poussières', 18, 20]];
+  function refsHTML() {
+    var h = '<div class="group" data-tone="blue"><div class="band">Vitesses conseillées <small>dans les gaines</small></div><div class="card refcard"><div class="ranges">';
+    VIT.forEach(function (r) {
+      h += '<div class="range"><div class="name">' + r[0] + '</div><div class="track"><div class="fill" style="left:' + (r[1] / 20 * 100) + '%;width:' + ((r[2] - r[1]) / 20 * 100) + '%">' + r[1] + '–' + r[2] + '</div></div></div>';
+    });
+    h += '<div class="axis"><div></div><div><span>0</span><span>5</span><span>10</span><span>15</span><span>20 m/s</span></div></div></div></div></div>';
+    h += '<div class="group" data-tone="red"><div class="band">Convertisseur <small>mm² ↔ m²</small></div><div class="card refcard"><div class="fields">' +
+      '<label class="field" for="cv-mm"><span class="lab">Millimètres carrés</span><span class="inp"><input id="cv-mm" type="number" inputmode="decimal" step="any" value="50000"><i>mm²</i></span></label>' +
+      '<label class="field" for="cv-m"><span class="lab">Mètres carrés</span><span class="inp"><input id="cv-m" type="number" inputmode="decimal" step="any" value="0.05"><i>m²</i></span></label></div></div></div>';
+    return h;
+  }
+
+  /* ---------- Montage ---------- */
+  var main = document.getElementById('main'), tabsEl = document.getElementById('tabs');
+  var ALL = TABS.map(function (t) { return { id: t.id, label: t.label }; }).concat([{ id: 'gaines', label: 'Tableaux de gaines' }, { id: 'references', label: 'Références' }]);
+  var html = '';
+  TABS.forEach(function (t) {
+    html += '<section class="panel" id="p-' + t.id + '" role="tabpanel" hidden>';
+    t.groups.forEach(function (g) {
+      html += '<div class="group" data-tone="' + g.tone + '"><div class="band">' + esc(g.title) + '</div><div class="grid">' + g.cards.map(cardHTML).join('') + '</div></div>';
+    });
+    html += '</section>';
+  });
+  html += '<section class="panel" id="p-gaines" role="tabpanel" hidden>' + gainesHTML() + '</section>';
+  html += '<section class="panel" id="p-references" role="tabpanel" hidden>' + refsHTML() + '</section>';
+  html += '<p class="note">Calculs avec π exact. Le diamètre équivalent d’un rectangle est celui du cercle de même section.</p>';
+  main.innerHTML = html;
+  tabsEl.innerHTML = ALL.map(function (t) { return '<button class="tab" role="tab" type="button" data-tab="' + t.id + '" aria-selected="false">' + esc(t.label) + '</button>'; }).join('');
+
+  Array.prototype.forEach.call(main.querySelectorAll('[data-card]'), recalc);
+  gainesRender();
+
+  function show(id) {
+    if (!ALL.some(function (t) { return t.id === id; })) id = 'conduits';
+    ALL.forEach(function (t) { document.getElementById('p-' + t.id).hidden = t.id !== id; });
+    Array.prototype.forEach.call(tabsEl.children, function (b) {
+      var on = b.getAttribute('data-tab') === id;
+      b.setAttribute('aria-selected', on);
+      if (on && b.scrollIntoView) b.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    });
+  }
+  tabsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    var id = b.getAttribute('data-tab');
+    try { location.hash = id; } catch (x) {}
+    show(id);
+  });
+  window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+  show(location.hash.slice(1));
+
+  main.addEventListener('input', function (e) {
+    var t = e.target, card = t.closest('[data-card]');
+    if (card) { recalc(card); return; }
+    if (t.id === 'g-q' || t.id === 'g-v' || t.id === 'g-pol') {
+      if (t.id === 'g-pol') duct.pol = t.value;
+      duct.q = parseFloat(document.getElementById('g-q').value);
+      duct.v = parseFloat(document.getElementById('g-v').value);
+      gainesRender(); return;
+    }
+    if (t.id === 'cv-mm') { var a = parseFloat(t.value); document.getElementById('cv-m').value = isFinite(a) ? +(a / 1e6).toPrecision(10) : ''; }
+    if (t.id === 'cv-m') { var b = parseFloat(t.value); document.getElementById('cv-mm').value = isFinite(b) ? +(b * 1e6).toPrecision(10) : ''; }
+  });
+  main.addEventListener('click', function (e) {
+    var m = e.target.closest('[data-make]');
+    if (m) {
+      duct.make = m.getAttribute('data-make');
+      Array.prototype.forEach.call(m.parentNode.children, function (b) { b.setAttribute('aria-pressed', b === m); });
+      gainesRender(); return;
+    }
+    var l = e.target.closest('[data-link]');
+    if (l) {
+      var c = CARDS[l.getAttribute('data-link')], v = LAST[c.link.from] && LAST[c.link.from][0];
+      if (isFinite(v)) {
+        var card = l.closest('[data-card]');
+        card.querySelector('[data-k="' + c.link.k + '"]').value = +v.toPrecision(8);
+        recalc(card);
+      }
+    }
+  });
+})();
+</script>
+
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body></html>
